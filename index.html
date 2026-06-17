@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Diagnóstico Gratuito | Lucilene</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#070C1A;font-family:'Lato',sans-serif;color:#F5E8EE;}
+button{font-family:'Lato',sans-serif;}
+a{font-family:'Lato',sans-serif;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:#070C1A;}
+::-webkit-scrollbar-thumb{background:#D47090;border-radius:3px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+
+const EMAILJS_SERVICE_ID  = "service_g3y5xkk";
+const EMAILJS_TEMPLATE_ID = "template_gl3icq9";
+const EMAILJS_PUBLIC_KEY  = "Q9RpatNLqKbdOsOLK";
+const GOOGLE_SHEET_URL    = "https://script.google.com/macros/s/AKfycbw2ETVDUXtyvjVmS7RBXG3eS0zG2kL6a3_GoNlkc3vqtIyVh5oL7-CDoLmHlXHFhKDs/exec";
+
+const C = {
+  bg:"#070C1A", card:"rgba(12,17,32,0.97)",
+  pink:"#F2A8BE", pinkDark:"#D47090",
+  pinkGlow:"rgba(242,168,190,0.10)",
+  textHead:"#F5E8EE", textBody:"#A89AAA", textMuted:"#5A4A62",
+};
+
+const PROFISSOES_POR_AREA = {
+  "Saúde":["Médica","Enfermeira","Nutricionista","Fisioterapeuta","Psicóloga","Farmacêutica","Dentista","Terapeuta Ocupacional","Fonoaudióloga","Biomédica","Veterinária","Educadora Física","Técnica de Enfermagem","Doula / Parteira","Outra profissão da saúde"],
+  "Educação":["Professora de Educação Básica","Pedagoga","Coordenadora Pedagógica","Tutora / Professora Particular","Professora de Idiomas","Professora Universitária","Educadora Especial","Outra profissão da educação"],
+  "Direito":["Advogada","Procuradora / Promotora","Juíza","Delegada","Paralegal / Assistente Jurídica","Outra profissão jurídica"],
+  "Administração / Negócios":["Administradora","Gestora de Empresas","Analista de Negócios","Empreendedora","Gerente Comercial","Outra profissão administrativa"],
+  "Contabilidade / Finanças":["Contadora","Analista Financeira","Auditora","Planejadora Financeira","Economista","Outra profissão financeira"],
+  "Tecnologia":["Desenvolvedora / Programadora","UX/UI Designer","Analista de Sistemas","Cientista de Dados","Engenheira de Software","Suporte de TI","Outra profissão de tecnologia"],
+  "Comunicação / Marketing":["Jornalista","Publicitária","Social Media","Designer Gráfico","Redatora / Copywriter","Relações Públicas","Outra profissão de comunicação"],
+  "Psicologia / Social":["Psicóloga Clínica","Psicóloga Organizacional","Assistente Social","Coach","Terapeuta","Outra profissão da área social"],
+  "Engenharia / Arquitetura":["Engenheira Civil","Arquiteta","Engenheira Elétrica","Engenheira de Produção","Urbanista","Outra engenharia ou arquitetura"],
+  "Artes / Design / Moda":["Designer de Moda","Estilista","Costureira","Artesã","Designer Gráfico","Artista Plástica","Ilustradora","Outra profissão criativa"],
+  "Gastronomia / Turismo":["Chef de Cozinha","Confeiteira","Nutricionista Culinária","Barista","Sommelier","Guia de Turismo","Recepcionista / Hotelaria","Outra profissão de gastronomia ou turismo"],
+  "Agro / Meio Ambiente":["Agrônoma","Bióloga","Engenheira Ambiental","Veterinária","Técnica Agrícola","Outra profissão do agro ou meio ambiente"],
+};
+const AREA_OPTIONS = Object.keys(PROFISSOES_POR_AREA);
+const SITUACAO_OPTIONS = ["Empregada CLT e quero uma renda extra","Dona de casa e quero trabalhar de casa","Já tenho um negócio mas quero crescer","Autônoma / freelancer","Desempregada e buscando uma nova direção","Já vendo online mas com dificuldades"];
+const FORMACAO_OPTIONS = ["Ensino médio completo","Curso técnico ou profissionalizante","Graduação em andamento","Graduação completa","Pós-graduação / MBA / Especialização","Mestrado ou Doutorado","Sem formação formal, mas com experiência prática"];
+const EXPERIENCIA_OPTIONS = ["Menos de 1 ano de experiência","Entre 1 e 3 anos","Entre 3 e 5 anos","Entre 5 e 10 anos","Mais de 10 anos de experiência"];
+const CONHECIMENTO_OPTIONS = ["Saúde e bem-estar","Beleza e estética","Culinária e gastronomia","Educação e ensino","Finanças pessoais ou empresariais","Marketing e redes sociais","Moda e estilo","Coaching e desenvolvimento pessoal","Artesanato e design","Jurídico e administrativo","Tecnologia e informática","Idiomas","Espiritualidade e terapias","Vendas e negociação","Gestão e liderança"];
+const HABILIDADES_OPTIONS = ["Me comunico com facilidade","Escrevo bem","Ensino com clareza e paciência","Organizo e planejo bem","Tenho presença nas redes sociais","Crio conteúdo (vídeos, reels, fotos)","Vendo e negocio bem","Tenho habilidades criativas / design","Sou empática e boa ouvinte","Gerenço pessoas e equipes","Analiso dados e faço relatórios","Atendimento ao cliente"];
+const DESAFIO_OPTIONS = ["Não sei por onde começar","Não sei como precificar meu trabalho","Tenho vergonha de aparecer / me expor","Não consigo clientes / vendas","Falta de tempo para implementar","Medo de não ser boa o suficiente","Não sei criar produtos digitais","Dificuldade com tecnologia e ferramentas","Não tenho audiência / seguidores","Falta de capital para investir"];
+const STEPS = [
+  {title:"Quem é você hoje?",subtitle:"Vamos entender o seu ponto de partida"},
+  {title:"Sua formação e carreira",subtitle:"Sua experiência é o seu maior ativo"},
+  {title:"Sua profissão específica",subtitle:"Isso torna o diagnóstico muito mais preciso"},
+  {title:"Seus conhecimentos",subtitle:"O que você sabe fazer bem?"},
+  {title:"Suas habilidades",subtitle:"Como você se comunica e entrega valor?"},
+  {title:"Metas e disponibilidade",subtitle:"Onde você quer chegar?"},
+  {title:"Seu maior desafio",subtitle:"O que te impede de avançar?"},
+];
+
+async function enviarDados(email, answers) {
+  const prof = answers.profissao_especifica || answers.profissao_livre || "Não informado";
+  const data = new Date().toLocaleString("pt-BR");
+  const payload = {data,nome:answers.nome,email,situacao:answers.situacao,formacao:answers.formacao,area:answers.area_formacao,profissao:prof,experiencia:answers.experiencia,conhecimentos:answers.conhecimentos.join(", "),habilidades:answers.habilidades.join(", "),tempo:answers.tempo,renda_meta:answers.objetivo_renda,desafio:answers.desafio,extras:answers.detalhes||"-"};
+  try {
+    await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:EMAILJS_SERVICE_ID,template_id:EMAILJS_TEMPLATE_ID,user_id:EMAILJS_PUBLIC_KEY,template_params:{...payload,assunto:`Novo diagnóstico — ${answers.nome} (${prof})`}})});
+  } catch(e){console.warn("EmailJS:",e);}
+  try {
+    await fetch(GOOGLE_SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  } catch(e){console.warn("Sheets:",e);}
+}
+
+async function gerarPDF(data, nome, profissao) {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  const pw=doc.internal.pageSize.getWidth(), ph=doc.internal.pageSize.getHeight();
+  const ml=18,mr=18,mw=pw-ml-mr;
+  const today=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
+  let y=0;
+  const drawFooter=()=>{const pg=doc.internal.getCurrentPageInfo().pageNumber;doc.setFontSize(8).setTextColor(180,140,160).setFont("helvetica","normal");doc.text("Lucilene  |  Empreendedorismo Feminino",ml,ph-10);doc.text(`Pág. ${pg}`,pw-mr,ph-10,{align:"right"});doc.setDrawColor(220,168,188).setLineWidth(0.3);doc.line(ml,ph-14,pw-mr,ph-14);};
+  const addPage=()=>{doc.addPage();y=24;drawFooter();};
+  const checkY=(n=10)=>{if(y+n>ph-20)addPage();};
+  doc.setFillColor(252,236,242);doc.rect(0,0,pw,70,"F");
+  doc.setFont("helvetica","bold").setFontSize(9).setTextColor(180,100,130);doc.text("DIAGNÓSTICO PERSONALIZADO",pw/2,22,{align:"center"});
+  doc.setFont("helvetica","bold").setFontSize(22).setTextColor(60,30,50);doc.text(`Olá, ${nome}!`,pw/2,36,{align:"center"});
+  doc.setFont("helvetica","normal").setFontSize(11).setTextColor(100,70,90);
+  const sub=profissao&&profissao!=="Não informado"?`Diagnóstico para ${profissao}`:"Seu plano personalizado de monetização";
+  doc.text(sub,pw/2,46,{align:"center"});
+  doc.setFont("helvetica","normal").setFontSize(8).setTextColor(150,120,140);doc.text(`Gerado em ${today}`,pw/2,56,{align:"center"});
+  doc.setDrawColor(212,112,144).setLineWidth(0.6);doc.line(ml+20,63,pw-mr-20,63);
+  y=76;drawFooter();
+  const lines=data.split("\n");
+  for(const raw of lines){
+    const line=raw.trim();
+    if(!line){y+=3;continue;}
+    if(line.startsWith("## ")){checkY(18);y+=6;doc.setFillColor(252,236,242);doc.roundedRect(ml-3,y-5,mw+6,10,2,2,"F");doc.setFont("helvetica","bold").setFontSize(12).setTextColor(180,80,120);doc.text(line.replace("## ",""),ml,y+2);y+=10;}
+    else if(line.startsWith("### ")){checkY(10);y+=3;doc.setFont("helvetica","bold").setFontSize(10).setTextColor(100,60,85);doc.text(line.replace("### ",""),ml,y);y+=6;}
+    else if(line.startsWith("**")&&line.endsWith("**")){checkY(8);doc.setFont("helvetica","bold").setFontSize(9.5).setTextColor(140,80,110);const txt=line.replace(/\*\*/g,"");const wrapped=doc.splitTextToSize(txt,mw);wrapped.forEach(l=>{checkY(6);doc.text(l,ml,y);y+=5.5;});}
+    else if(line.startsWith("- ")||line.startsWith("• ")){checkY(6);const txt=line.replace(/^[-•]\s/,"");doc.setFont("helvetica","normal").setFontSize(9).setTextColor(70,50,65);const wrapped=doc.splitTextToSize(txt,mw-6);doc.setFillColor(212,112,144);doc.circle(ml+1.2,y-1.8,1,"F");wrapped.forEach((l,idx)=>{checkY(5.5);doc.text(l,ml+5,y);if(idx<wrapped.length-1)y+=5;});y+=5.5;}
+    else{checkY(6);doc.setFont("helvetica","normal").setFontSize(9).setTextColor(60,45,58);const wrapped=doc.splitTextToSize(line,mw);wrapped.forEach(l=>{checkY(5.5);doc.text(l,ml,y);y+=5;});y+=1;}
+  }
+  addPage();
+  doc.setFillColor(252,236,242);doc.rect(0,0,pw,ph,"F");
+  doc.setFont("helvetica","bold").setFontSize(16).setTextColor(60,30,50);doc.text("Pronto para colocar em prática?",pw/2,ph/2-30,{align:"center"});
+  doc.setFont("helvetica","normal").setFontSize(10).setTextColor(100,70,90);
+  const cta=doc.splitTextToSize("Agende sua Sessão Estratégica com a Lucilene e vamos juntas transformar esse diagnóstico em resultados reais.",mw-20);
+  cta.forEach((l,i)=>doc.text(l,pw/2,ph/2-15+i*6,{align:"center"}));
+  doc.setFont("helvetica","bold").setFontSize(11).setTextColor(180,80,120);doc.text("wa.me/5541987594241",pw/2,ph/2+10,{align:"center"});
+  doc.save(`diagnostico-${nome.replace(/\s+/g,"-").toLowerCase()}.pdf`);
+}
+
+function Chip({label,active,onClick}){return(<button onClick={onClick} style={{padding:"0.48rem 0.9rem",borderRadius:"50px",cursor:"pointer",border:active?`1.5px solid ${C.pink}`:`1.5px solid rgba(242,168,190,0.22)`,background:active?C.pinkGlow:"transparent",color:active?C.pink:C.textMuted,fontSize:"0.81rem",transition:"all 0.2s"}}>{active&&"✓ "}{label}</button>);}
+function MultiSelect({options,selected,onChange}){const toggle=o=>selected.includes(o)?onChange(selected.filter(s=>s!==o)):onChange([...selected,o]);return(<div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem"}}>{options.map(o=><Chip key={o} label={o} active={selected.includes(o)} onClick={()=>toggle(o)}/>)}</div>);}
+function SingleSelect({options,selected,onChange}){return(<div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>{options.map(o=>{const active=selected===o;return(<button key={o} onClick={()=>onChange(o)} style={{padding:"0.78rem 1.1rem",borderRadius:"8px",cursor:"pointer",textAlign:"left",border:active?`1.5px solid ${C.pink}`:`1.5px solid rgba(242,168,190,0.16)`,background:active?C.pinkGlow:"rgba(255,255,255,0.02)",color:active?C.pink:"#8A7A8A",fontSize:"0.87rem",transition:"all 0.2s"}}>{active?"◆ ":"◇ "}{o}</button>);})}</div>);}
+function ProgressBar({current,total}){return(<div style={{marginBottom:"1.75rem"}}><div style={{display:"flex",gap:"4px",marginBottom:"0.45rem"}}>{Array.from({length:total}).map((_,i)=>(<div key={i} style={{flex:1,height:"3px",borderRadius:"2px",background:i<=current?C.pink:"rgba(242,168,190,0.14)",transition:"background 0.4s"}}/>))}</div><p style={{fontSize:"0.7rem",color:C.pink,fontFamily:"'Cormorant Garamond',serif",letterSpacing:"0.12em"}}>ETAPA {current+1} DE {total}</p></div>);}
+
+function DiagnosticResult({data,nome,profissao,onRestart}){
+  const [copied,setCopied]=useState(false);
+  const [pdfLoading,setPdfLoading]=useState(false);
+  const handleCopy=()=>{navigator.clipboard.writeText(data);setCopied(true);setTimeout(()=>setCopied(false),2000);};
+  const handlePDF=async()=>{setPdfLoading(true);try{await gerarPDF(data,nome,profissao);}catch(e){alert("Erro ao gerar PDF.");}finally{setPdfLoading(false);};};
+  const lines=data.split("\n");
+  const render=()=>lines.map((line,i)=>{
+    if(line.startsWith("## "))return(<h2 key={i} style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.35rem",color:C.pink,margin:"1.8rem 0 0.6rem",borderBottom:`1px solid rgba(242,168,190,0.18)`,paddingBottom:"0.4rem"}}>{line.replace("## ","")}</h2>);
+    if(line.startsWith("### "))return(<h3 key={i} style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.05rem",color:C.textHead,margin:"1.1rem 0 0.3rem"}}>{line.replace("### ","")}</h3>);
+    if(line.startsWith("**")&&line.endsWith("**"))return(<p key={i} style={{fontWeight:"700",color:"#E8B0C8",margin:"0.6rem 0 0.2rem",fontSize:"0.9rem"}}>{line.replace(/\*\*/g,"")}</p>);
+    if(line.startsWith("- ")||line.startsWith("• "))return(<p key={i} style={{color:"#C8A0B8",margin:"0.25rem 0",paddingLeft:"1rem",fontSize:"0.87rem",lineHeight:"1.7"}}>– {line.replace(/^[-•]\s/,"")}</p>);
+    if(line.trim()==="")return(<div key={i} style={{height:"0.35rem"}}/>);
+    return(<p key={i} style={{color:C.textBody,margin:"0.28rem 0",fontSize:"0.87rem",lineHeight:"1.8"}}>{line}</p>);
+  });
+  return(
+    <div>
+      <div style={{background:"linear-gradient(135deg,rgba(242,168,190,0.07),rgba(26,37,64,0.35))",border:`1px solid rgba(242,168,190,0.18)`,borderRadius:"12px",padding:"1.6rem",marginBottom:"1.2rem"}}>
+        <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.72rem",color:C.pink,letterSpacing:"0.15em",marginBottom:"0.4rem"}}>DIAGNÓSTICO PERSONALIZADO</p>
+        {render()}
+      </div>
+      <button onClick={handlePDF} disabled={pdfLoading} style={{width:"100%",padding:"1rem",borderRadius:"9px",border:"none",background:pdfLoading?"#8A6070":`linear-gradient(135deg,${C.pink},${C.pinkDark})`,color:"#1A0820",fontWeight:"800",fontSize:"1rem",cursor:pdfLoading?"not-allowed":"pointer",letterSpacing:"0.06em",marginBottom:"0.8rem"}}>
+        {pdfLoading?"Gerando PDF...":"Baixar meu diagnóstico em PDF"}
+      </button>
+      <div style={{display:"flex",gap:"0.8rem"}}>
+        <button onClick={handleCopy} style={{flex:1,padding:"0.82rem",borderRadius:"8px",border:`1.5px solid rgba(242,168,190,0.3)`,background:"transparent",color:C.pink,fontWeight:"600",fontSize:"0.83rem",cursor:"pointer"}}>{copied?"Copiado!":"Copiar texto"}</button>
+        <button onClick={onRestart} style={{flex:1,padding:"0.82rem",borderRadius:"8px",border:`1.5px solid rgba(242,168,190,0.3)`,background:"transparent",color:C.pink,fontWeight:"600",fontSize:"0.83rem",cursor:"pointer"}}>Novo diagnóstico</button>
+      </div>
+    </div>
+  );
+}
+
+function DiagnosticWidget(){
+  const [step,setStep]=useState(0);
+  const [emailStep,setEmailStep]=useState(false);
+  const [email,setEmail]=useState("");
+  const [loading,setLoading]=useState(false);
+  const [result,setResult]=useState(null);
+  const [error,setError]=useState(null);
+  const [answers,setAnswers]=useState({nome:"",situacao:"",formacao:"",area_formacao:"",profissao_especifica:"",profissao_livre:"",experiencia:"",conhecimentos:[],habilidades:[],tempo:"",objetivo_renda:"",desafio:"",detalhes:""});
+  const up=(k,v)=>setAnswers(p=>({...p,[k]:v}));
+  const canAdvance=()=>{
+    if(step===0)return answers.nome.trim().length>1&&answers.situacao;
+    if(step===1)return answers.formacao&&answers.experiencia;
+    if(step===2)return answers.area_formacao&&(answers.profissao_especifica||answers.profissao_livre.trim().length>1);
+    if(step===3)return answers.conhecimentos.length>0;
+    if(step===4)return answers.habilidades.length>0;
+    if(step===5)return answers.tempo&&answers.objetivo_renda;
+    if(step===6)return answers.desafio;
+    return false;
+  };
+  const next=()=>step<STEPS.length-1?setStep(step+1):setEmailStep(true);
+  const back=()=>step>0?setStep(step-1):null;
+  const handleEmail=async()=>{if(!email.includes("@"))return;enviarDados(email,answers);generate();};
+  const generate=async()=>{
+    setLoading(true);setError(null);
+    const prof=answers.profissao_especifica||answers.profissao_livre||"Não informado";
+    const prompt=`Você é especialista em empreendedorismo feminino digital. Gere um diagnóstico COMPLETO e PERSONALIZADO.\n\nPERFIL:\n- Nome: ${answers.nome}\n- Situação: ${answers.situacao}\n- Formação: ${answers.formacao}\n- Área: ${answers.area_formacao}\n- Profissão específica: ${prof}\n- Experiência: ${answers.experiencia}\n- Conhecimentos: ${answers.conhecimentos.join(", ")}\n- Habilidades: ${answers.habilidades.join(", ")}\n- Tempo/semana: ${answers.tempo}\n- Meta de renda: ${answers.objetivo_renda}\n- Desafio: ${answers.desafio}\n- Extra: ${answers.detalhes||"Não informado"}\n\nUse a profissão ${prof} em TODAS as sugestões. Seja específica.\n\n## Análise do Seu Perfil e Potencial\n(4 parágrafos usando nome e profissão diretamente)\n\n## Serviços que Você Pode Oferecer AGORA\n(mínimo 7 serviços específicos para ${prof} com nome, descrição, público e faixa de preço)\n\n## Infoprodutos com Alto Potencial\n(mínimo 7 ideias com título criativo, formato e preço)\n\n## Mentorias e Consultorias\n(mínimo 5 formatos com modelo, duração, público e preço)\n\n## Modelos de Negócio Recomendados\n### Venda de Infoprodutos\n### Prestação de Serviços Online\n### Abertura de Negócio Próprio\n### Freelancer / Consultora\n### Criadora de Conteúdo Monetizado\n### Afiliada de Produtos Digitais\n\n## Quick Wins — Próximos 7 Dias\n(5 ações concretas)\n\n## Estratégia em 3 Fases\n### Fase 1 — Primeiros 30 dias\n### Fase 2 — De 1 a 3 meses\n### Fase 3 — De 3 a 12 meses\n\n## Projeção de Renda Realista\n(por fase, considerando ${answers.tempo} disponíveis)\n\n## Superando o Desafio: ${answers.desafio}\n\n## Nicho e Posicionamento Sugerido\n(nicho exato para ${prof})\n\nLinguagem calorosa, direta, empoderada. Chame pelo nome ${answers.nome}.`;
+    try{
+      const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+      const d=await res.json();
+      setResult(d.content?.map(b=>b.text||"").join("\n")||"");
+    }catch{setError("Erro ao gerar diagnóstico. Tente novamente.");}
+    finally{setLoading(false);}
+  };
+  const restart=()=>{setStep(0);setResult(null);setError(null);setEmailStep(false);setEmail("");setAnswers({nome:"",situacao:"",formacao:"",area_formacao:"",profissao_especifica:"",profissao_livre:"",experiencia:"",conhecimentos:[],habilidades:[],tempo:"",objetivo_renda:"",desafio:"",detalhes:""});};
+
+  const inp={width:"100%",padding:"0.8rem 1rem",borderRadius:"8px",border:`1.5px solid rgba(242,168,190,0.25)`,background:"rgba(255,255,255,0.03)",color:C.textHead,fontSize:"0.9rem",outline:"none",boxSizing:"border-box"};
+  const lbl={display:"block",fontFamily:"'Cormorant Garamond',serif",fontSize:"0.73rem",color:C.pink,letterSpacing:"0.13em",marginBottom:"0.48rem",textTransform:"uppercase"};
+  const btnPink=(txt,fn,dis)=>(<button onClick={fn} disabled={dis} style={{width:"100%",padding:"1rem",borderRadius:"9px",border:"none",background:dis?`rgba(242,168,190,0.3)`:`linear-gradient(135deg,${C.pink},${C.pinkDark})`,color:"#1A0820",fontWeight:"800",fontSize:"0.95rem",cursor:dis?"not-allowed":"pointer",letterSpacing:"0.07em",marginTop:"1.4rem",opacity:dis?0.38:1}}>{txt}</button>);
+  const profOptions=answers.area_formacao?(PROFISSOES_POR_AREA[answers.area_formacao]||[]):[];
+
+  if(emailStep&&!loading&&!result)return(
+    <div style={{textAlign:"center"}}>
+      <p style={{fontSize:"2.5rem",margin:"0 0 0.75rem"}}>✨</p>
+      <h3 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.75rem",fontWeight:"300",color:C.textHead,margin:"0 0 0.6rem"}}>Quase lá, <em style={{color:C.pink}}>{answers.nome}</em>!</h3>
+      <p style={{color:C.textBody,fontSize:"0.88rem",lineHeight:"1.7",marginBottom:"1.5rem"}}>Digite seu e-mail para liberar o diagnóstico completo.</p>
+      <label style={lbl}>Seu e-mail</label>
+      <input style={inp} type="email" placeholder="seuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>e.key==="Enter"&&handleEmail()}/>
+      <p style={{color:C.textMuted,fontSize:"0.74rem",margin:"0.6rem 0 0"}}>Seus dados estão seguros. Sem spam.</p>
+      {btnPink("VER MEU DIAGNÓSTICO →",handleEmail,!email.includes("@"))}
+      {error&&<p style={{color:"#F08080",fontSize:"0.82rem",marginTop:"0.75rem"}}>{error}</p>}
+    </div>
+  );
+
+  if(loading)return(
+    <div style={{textAlign:"center",padding:"2.5rem 0"}}>
+      <div style={{width:"50px",height:"50px",borderRadius:"50%",border:`2px solid rgba(242,168,190,0.15)`,borderTop:`2px solid ${C.pink}`,animation:"spin 1s linear infinite",margin:"0 auto 1.5rem"}}/>
+      <h3 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.5rem",fontWeight:"300",color:C.textHead,marginBottom:"0.5rem"}}>Analisando seu perfil...</h3>
+      <p style={{color:C.textBody,fontSize:"0.85rem"}}>Criando o seu diagnóstico personalizado.</p>
+    </div>
+  );
+
+  if(result)return(
+    <div>
+      <div style={{textAlign:"center",marginBottom:"1.5rem"}}>
+        <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.72rem",color:C.pink,letterSpacing:"0.2em"}}>SEU DIAGNÓSTICO ESTÁ PRONTO</p>
+        <h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.75rem",fontWeight:"300",color:C.textHead,margin:"0.4rem 0"}}>Olá, <em style={{color:C.pink}}>{answers.nome}</em></h2>
+      </div>
+      <DiagnosticResult data={result} nome={answers.nome} profissao={answers.profissao_especifica||answers.profissao_livre||""} onRestart={restart}/>
+      <div style={{marginTop:"1.5rem",padding:"1.6rem",borderRadius:"12px",background:`linear-gradient(135deg,rgba(242,168,190,0.12),rgba(26,37,64,0.5))`,border:`1px solid rgba(242,168,190,0.25)`,textAlign:"center"}}>
+        <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.72rem",color:C.pink,letterSpacing:"0.18em",marginBottom:"0.4rem"}}>PRÓXIMO PASSO</p>
+        <h3 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.35rem",fontWeight:"300",color:C.textHead,margin:"0 0 0.55rem"}}>Quer transformar esse diagnóstico em realidade?</h3>
+        <p style={{color:C.textBody,fontSize:"0.85rem",lineHeight:"1.75",marginBottom:"1.2rem"}}>Na Sessão Estratégica com a Lucilene, vamos juntas criar um plano para você começar a gerar renda com o que já sabe.</p>
+        <a href="https://wa.me/5541987594241?text=Ol%C3%A1+Lucilene!+Acabei+de+fazer+o+diagn%C3%B3stico+e+quero+saber+mais+sobre+a+Sess%C3%A3o+Estrat%C3%A9gica!" target="_blank" rel="noopener noreferrer" style={{display:"inline-block",padding:"0.9rem 1.8rem",borderRadius:"9px",background:`linear-gradient(135deg,${C.pink},${C.pinkDark})`,color:"#1A0820",fontWeight:"800",fontSize:"0.95rem",textDecoration:"none",letterSpacing:"0.06em"}}>Fale com a Lucilene no WhatsApp</a>
+      </div>
+    </div>
+  );
+
+  const cur=STEPS[step];
+  return(
+    <div>
+      <ProgressBar current={step} total={STEPS.length}/>
+      <h3 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.55rem",fontWeight:"300",color:C.textHead,margin:"0 0 0.25rem"}}>{cur.title}</h3>
+      <p style={{color:C.textBody,fontSize:"0.84rem",marginBottom:"1.5rem"}}>{cur.subtitle}</p>
+      {step===0&&<div style={{display:"flex",flexDirection:"column",gap:"1.1rem"}}><div><label style={lbl}>Seu nome</label><input style={inp} placeholder="Como posso te chamar?" value={answers.nome} onChange={e=>up("nome",e.target.value)}/></div><div><label style={lbl}>Situação atual</label><SingleSelect options={SITUACAO_OPTIONS} selected={answers.situacao} onChange={v=>up("situacao",v)}/></div></div>}
+      {step===1&&<div style={{display:"flex",flexDirection:"column",gap:"1.2rem"}}><div><label style={lbl}>Nível de formação</label><SingleSelect options={FORMACAO_OPTIONS} selected={answers.formacao} onChange={v=>up("formacao",v)}/></div><div><label style={lbl}>Tempo de experiência</label><SingleSelect options={EXPERIENCIA_OPTIONS} selected={answers.experiencia} onChange={v=>up("experiencia",v)}/></div></div>}
+      {step===2&&<div style={{display:"flex",flexDirection:"column",gap:"1.2rem"}}><div><label style={lbl}>Área de atuação</label><div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem"}}>{AREA_OPTIONS.map(a=><Chip key={a} label={a} active={answers.area_formacao===a} onClick={()=>{up("area_formacao",a);up("profissao_especifica","");}}/>)}</div></div>{answers.area_formacao&&profOptions.length>0&&<div><label style={lbl}>Profissão dentro de {answers.area_formacao}</label><div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem"}}>{profOptions.map(p=><Chip key={p} label={p} active={answers.profissao_especifica===p} onClick={()=>up("profissao_especifica",p)}/>)}</div></div>}<div><label style={lbl}>{answers.profissao_especifica?"Detalhe (opcional)":"Ou descreva sua profissão"}</label><input style={inp} placeholder={answers.profissao_especifica?"Ex: especialista em UTI...":"Ex: enfermeira, professora..."} value={answers.profissao_livre} onChange={e=>up("profissao_livre",e.target.value)}/></div></div>}
+      {step===3&&<div><label style={lbl}>Áreas de conhecimento</label><MultiSelect options={CONHECIMENTO_OPTIONS} selected={answers.conhecimentos} onChange={v=>up("conhecimentos",v)}/><div style={{marginTop:"1.1rem"}}><label style={lbl}>Outro conhecimento? (opcional)</label><input style={inp} placeholder="Ex: dança, gestão..." value={answers.detalhes} onChange={e=>up("detalhes",e.target.value)}/></div></div>}
+      {step===4&&<div><label style={lbl}>Suas habilidades</label><MultiSelect options={HABILIDADES_OPTIONS} selected={answers.habilidades} onChange={v=>up("habilidades",v)}/></div>}
+      {step===5&&<div style={{display:"flex",flexDirection:"column",gap:"1.2rem"}}><div><label style={lbl}>Tempo disponível por semana</label><SingleSelect options={["Menos de 5 horas","Entre 5 e 10 horas","Entre 10 e 20 horas","Mais de 20 horas"]} selected={answers.tempo} onChange={v=>up("tempo",v)}/></div><div><label style={lbl}>Objetivo de renda mensal</label><SingleSelect options={["Até R$ 1.000 extras","Entre R$ 1.000 e R$ 3.000","Entre R$ 3.000 e R$ 7.000","Acima de R$ 7.000","Substituir minha renda atual"]} selected={answers.objetivo_renda} onChange={v=>up("objetivo_renda",v)}/></div></div>}
+      {step===6&&<div><label style={lbl}>Seu maior desafio agora</label><SingleSelect options={DESAFIO_OPTIONS} selected={answers.desafio} onChange={v=>up("desafio",v)}/></div>}
+      {error&&<p style={{color:"#F08080",fontSize:"0.82rem",marginTop:"0.75rem"}}>{error}</p>}
+      {btnPink(step===STEPS.length-1?"GERAR MEU DIAGNÓSTICO":"CONTINUAR →",next,!canAdvance())}
+      {step>0&&<div style={{textAlign:"center",marginTop:"0.8rem"}}><button onClick={back} style={{background:"transparent",border:"none",color:C.textMuted,cursor:"pointer",fontSize:"0.82rem"}}>← Voltar</button></div>}
+    </div>
+  );
+}
+
+function App(){
+  const diagRef=useRef(null);
+  const scrollToDiag=()=>diagRef.current?.scrollIntoView({behavior:"smooth",block:"start"});
+  const sec=(ch,ex={})=>(<div style={{maxWidth:"720px",margin:"0 auto",padding:"0 1.25rem",...ex}}>{ch}</div>);
+  const div=(<div style={{height:"1px",background:"linear-gradient(90deg,transparent,rgba(242,168,190,0.18),transparent)"}}/>);
+  const btnP=(txt,fn,href)=>{const s={display:"inline-block",padding:"1rem 2.2rem",borderRadius:"10px",border:"none",background:`linear-gradient(135deg,${C.pink} 0%,${C.pinkDark} 100%)`,color:"#1A0820",fontWeight:"800",fontSize:"1rem",cursor:"pointer",letterSpacing:"0.07em",textDecoration:"none"};return href?(<a href={href} target="_blank" rel="noopener noreferrer" style={s}>{txt}</a>):(<button onClick={fn} style={s}>{txt}</button>);};
+  const card=(ic,ti,tx)=>(<div style={{flex:"1 1 200px",padding:"1.5rem",borderRadius:"12px",border:`1px solid rgba(242,168,190,0.14)`,background:"rgba(242,168,190,0.04)"}}><p style={{fontSize:"1.75rem",margin:"0 0 0.75rem"}}>{ic}</p><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.1rem",color:C.textHead,margin:"0 0 0.4rem"}}>{ti}</p><p style={{fontSize:"0.84rem",color:C.textBody,lineHeight:"1.7",margin:0}}>{tx}</p></div>);
+  const st=(n,ti,tx)=>(<div style={{display:"flex",gap:"1.1rem",alignItems:"flex-start"}}><div style={{minWidth:"38px",height:"38px",borderRadius:"50%",border:`1.5px solid ${C.pink}`,display:"flex",alignItems:"center",justifyContent:"center",color:C.pink,fontFamily:"'Cormorant Garamond',serif",fontSize:"1.1rem",fontWeight:"600"}}>{n}</div><div><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.1rem",color:C.textHead,margin:"0 0 0.25rem"}}>{ti}</p><p style={{fontSize:"0.84rem",color:C.textBody,lineHeight:"1.65",margin:0}}>{tx}</p></div></div>);
+  const test=(nm,rl,tx)=>(<div style={{flex:"1 1 220px",padding:"1.4rem",borderRadius:"12px",border:`1px solid rgba(242,168,190,0.14)`,background:"rgba(242,168,190,0.04)"}}><p style={{fontSize:"0.84rem",color:C.textBody,lineHeight:"1.75",margin:"0 0 1rem",fontStyle:"italic"}}>"{tx}"</p><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1rem",color:C.pink,margin:"0 0 0.1rem"}}>{nm}</p><p style={{fontSize:"0.75rem",color:C.textMuted,margin:0}}>{rl}</p></div>);
+
+  return(
+    <div style={{background:C.bg,minHeight:"100vh"}}>
+      <style>{`@keyframes spin{to{transform:rotate(360deg);}}`}</style>
+      <nav style={{borderBottom:`1px solid rgba(242,168,190,0.1)`,padding:"1.1rem 1.25rem"}}>
+        <div style={{maxWidth:"720px",margin:"0 auto",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.1rem",color:C.pink,margin:0,letterSpacing:"0.08em"}}>Lucilene</p>
+          <button onClick={scrollToDiag} style={{padding:"0.55rem 1.2rem",borderRadius:"50px",border:`1.5px solid rgba(242,168,190,0.35)`,background:"transparent",color:C.pink,fontSize:"0.8rem",cursor:"pointer",letterSpacing:"0.06em"}}>Fazer diagnóstico</button>
+        </div>
+      </nav>
+
+      <div style={{padding:"5rem 1.25rem 4rem",textAlign:"center",background:`radial-gradient(ellipse at 50% 0%, rgba(242,168,190,0.08) 0%, transparent 65%)`}}>
+        {sec(<>
+          <span style={{display:"inline-block",padding:"0.3rem 0.85rem",borderRadius:"50px",border:`1px solid rgba(242,168,190,0.3)`,background:"rgba(242,168,190,0.07)",color:C.pink,fontSize:"0.75rem",letterSpacing:"0.1em"}}>DIAGNÓSTICO GRATUITO</span>
+          <h1 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"clamp(2.4rem,5vw,3.6rem)",fontWeight:"300",color:C.textHead,lineHeight:"1.18",margin:"1.2rem 0 1.1rem"}}>Descubra como<br/><em style={{color:C.pink}}>monetizar</em> o que<br/>você já sabe</h1>
+          <p style={{fontSize:"1.05rem",color:C.textBody,lineHeight:"1.75",maxWidth:"480px",margin:"0 auto 2.2rem"}}>Responda algumas perguntas e receba um diagnóstico personalizado com estratégias reais para gerar renda com seus conhecimentos, profissão e experiência.</p>
+          {btnP("QUERO MEU DIAGNÓSTICO GRÁTIS",scrollToDiag)}
+          <p style={{color:C.textMuted,fontSize:"0.78rem",marginTop:"0.9rem"}}>Leva menos de 5 minutos • Totalmente gratuito</p>
+        </>)}
+      </div>
+
+      {div}
+      <div style={{padding:"4rem 1.25rem"}}>{sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",textAlign:"center",marginBottom:"0.5rem"}}>SEU DIAGNÓSTICO INCLUI</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2rem",fontWeight:"300",color:C.textHead,textAlign:"center",margin:"0 0 2.2rem"}}>O que você vai <em style={{color:C.pink}}>descobrir</em></h2><div style={{display:"flex",flexWrap:"wrap",gap:"1rem"}}>{card("💼","Serviços para vender agora","Pelo menos 7 serviços específicos para a sua profissão, com preços sugeridos.")}{card("📦","Ideias de infoprodutos","Cursos, e-books, workshops e templates alinhados ao que você já sabe.")}{card("🎓","Mentorias e consultorias","Formatos e modelos de atendimento que você pode começar a oferecer.")}{card("🏪","Modelos de negócio","Qual caminho faz mais sentido para o seu perfil e disponibilidade.")}{card("📈","Estratégia em 3 fases","Plano de 30 dias, 3 meses e 12 meses para crescer de forma sustentável.")}{card("💰","Projeção de renda","Estimativa realista do que você pode ganhar em cada fase.")}</div></>)}</div>
+
+      {div}
+      <div style={{padding:"4rem 1.25rem",background:"rgba(242,168,190,0.03)"}}>{sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",textAlign:"center",marginBottom:"0.5rem"}}>COMO FUNCIONA</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2rem",fontWeight:"300",color:C.textHead,textAlign:"center",margin:"0 0 2.2rem"}}>Simples e <em style={{color:C.pink}}>rápido</em></h2><div style={{display:"flex",flexDirection:"column",gap:"1.4rem",maxWidth:"480px",margin:"0 auto"}}>{st("1","Responda as perguntas","São apenas 7 etapas rápidas sobre sua profissão, conhecimentos e objetivos.")}{st("2","Informe seu e-mail","Para receber o diagnóstico e as novidades do seu negócio.")}{st("3","Receba seu diagnóstico","A IA gera um relatório completo e personalizado para o seu perfil específico.")}{st("4","Agende a Sessão Estratégica","Se quiser colocar em prática com apoio, basta falar com a Lucilene.")}</div></>)}</div>
+
+      {div}
+      <div style={{padding:"4rem 1.25rem"}}>{sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",textAlign:"center",marginBottom:"0.5rem"}}>PARA QUEM É</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2rem",fontWeight:"300",color:C.textHead,textAlign:"center",margin:"0 0 1.75rem"}}>Este diagnóstico é <em style={{color:C.pink}}>para você</em> se...</h2><div style={{display:"flex",flexDirection:"column",gap:"0.7rem",maxWidth:"500px",margin:"0 auto"}}>{["Você tem um conhecimento ou profissão mas não sabe como monetizar online","Você quer trabalhar de casa ou ter uma renda extra além do emprego","Você já tenta vender mas não tem clareza sobre o que oferecer","Você quer criar infoprodutos mas não sabe por onde começar","Você quer transformar sua profissão em um negócio digital","Você é dona de casa com habilidades que podem virar renda"].map((txt,i)=>(<div key={i} style={{display:"flex",gap:"0.75rem",alignItems:"flex-start"}}><span style={{color:C.pink,fontSize:"1rem",marginTop:"0.05rem"}}>›</span><p style={{fontSize:"0.9rem",color:C.textBody,lineHeight:"1.65",margin:0}}>{txt}</p></div>))}</div></>)}</div>
+
+      {div}
+      <div style={{padding:"4rem 1.25rem",background:"rgba(242,168,190,0.03)"}}>{sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",textAlign:"center",marginBottom:"0.5rem"}}>HISTÓRIAS REAIS</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2rem",fontWeight:"300",color:C.textHead,textAlign:"center",margin:"0 0 2rem"}}>O que dizem <em style={{color:C.pink}}>nossas clientes</em></h2><div style={{display:"flex",flexWrap:"wrap",gap:"1rem"}}>{test("Camila R.","Enfermeira → Criadora de conteúdo","Não acreditava que minha profissão podia virar produto digital. Depois da sessão com a Lucilene, lancei meu primeiro e-book e faturei R$2.400 no primeiro mês.")}{test("Patrícia M.","Pedagoga → Mentora de professoras","Fiquei anos achando que só podia dar aula. O diagnóstico me abriu os olhos para 6 possibilidades que eu nunca tinha imaginado.")}{test("Renata S.","Contadora → Consultora financeira online","Em 3 meses de implementação, substituí 60% do meu salário CLT. Hoje tenho liberdade de horário e faço o que amo.")}</div></>)}</div>
+
+      {div}
+      <div ref={diagRef} style={{padding:"4.5rem 1.25rem",background:`radial-gradient(ellipse at 50% 0%, rgba(242,168,190,0.07) 0%, transparent 65%)`}}>
+        {sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",textAlign:"center",marginBottom:"0.5rem"}}>COMECE AGORA</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2rem",fontWeight:"300",color:C.textHead,textAlign:"center",margin:"0 0 0.5rem"}}>Faça seu <em style={{color:C.pink}}>diagnóstico gratuito</em></h2><p style={{fontSize:"0.9rem",color:C.textBody,textAlign:"center",marginBottom:"2rem"}}>Preencha as etapas abaixo e receba seu relatório personalizado.</p><div style={{background:C.card,border:`1px solid rgba(242,168,190,0.15)`,borderRadius:"18px",padding:"2.25rem 1.75rem",boxShadow:`0 0 80px rgba(242,168,190,0.05), 0 24px 60px rgba(0,0,0,0.55)`}}><DiagnosticWidget/></div></>)}
+      </div>
+
+      {div}
+      <div style={{padding:"4.5rem 1.25rem",textAlign:"center"}}>
+        {sec(<><p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"0.75rem",color:C.pink,letterSpacing:"0.18em",marginBottom:"0.75rem"}}>SESSÃO ESTRATÉGICA</p><h2 style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"2.2rem",fontWeight:"300",color:C.textHead,lineHeight:"1.25",margin:"0 0 1rem"}}>Pronta para <em style={{color:C.pink}}>implementar</em><br/>com apoio?</h2><p style={{fontSize:"0.95rem",color:C.textBody,lineHeight:"1.8",maxWidth:"460px",margin:"0 auto 2rem"}}>Após o diagnóstico, você pode agendar uma Sessão Estratégica individual comigo. Vamos juntas definir o plano de ação, criar os primeiros produtos e iniciar as vendas.</p><div style={{display:"flex",flexWrap:"wrap",gap:"0.65rem",justifyContent:"center",marginBottom:"2rem"}}>{["Plano de ação personalizado","Criação do seu primeiro produto","Estratégia de vendas","Posicionamento e nicho","Suporte pós-sessão"].map(t=>(<span key={t} style={{padding:"0.38rem 0.9rem",borderRadius:"50px",border:`1px solid rgba(242,168,190,0.25)`,color:C.pink,fontSize:"0.8rem"}}>{t}</span>))}</div>{btnP("Fale com a Lucilene no WhatsApp",null,"https://wa.me/5541987594241?text=Ol%C3%A1+Lucilene!+Quero+saber+mais+sobre+a+Sess%C3%A3o+Estrat%C3%A9gica!")}</>)}
+      </div>
+
+      <div style={{borderTop:`1px solid rgba(242,168,190,0.1)`,padding:"2rem 1.25rem",textAlign:"center"}}>
+        <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:"1.1rem",color:C.pink,margin:"0 0 0.4rem",letterSpacing:"0.08em"}}>Lucilene</p>
+        <p style={{fontSize:"0.78rem",color:C.textMuted,margin:0}}>Empreendedorismo feminino • Monetização de conhecimento • Negócios digitais</p>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
